@@ -48,7 +48,7 @@ test.describe("TFY member/admin/banner community boundaries", () => {
       await signIn(page, account);
       for (const slug of ["community-one", "community-two", "community-three"] as const) {
         await page.goto(`/community/${slug}`);
-        if (account.allowed.includes(slug)) {
+        if ((account.allowed as readonly string[]).includes(slug)) {
           await expect(page.locator(`main.${communityPaths[slug]}`)).toBeVisible();
         } else {
           await expect(page).toHaveURL(/\/member(?:\?|$)/);
@@ -59,7 +59,7 @@ test.describe("TFY member/admin/banner community boundaries", () => {
 });
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const mediaCases = [
   {
     role: "member",
