@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useSignedChatUrls } from "@/app/components/use-signed-chat-urls";
 import { loadCommunityMediaAction } from "@/app/community/actions";
 import type { ChatAttachment } from "@/app/components/chat-attachment-list";
 
@@ -26,7 +26,7 @@ function readableDate(value: string) {
 export default function CommunityMediaGallery({ slug }: { slug: string }) {
   const [open, setOpen] = useState(false);
   const [media, setMedia] = useState<MediaItem[]>([]);
-  const [urls, setUrls] = useState<Record<string, string>>({});
+  const urls = useSignedChatUrls(media.map((item) => ({ key: item.id, path: item.attachment.path })));
   const [kind, setKind] = useState<MediaKind>("all");
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
@@ -55,31 +55,7 @@ export default function CommunityMediaGallery({ slug }: { slug: string }) {
     });
   }, [open, loaded, isPending, slug]);
 
-  useEffect(() => {
-    if (!open || !media.length) return;
-    let cancelled = false;
-    const client = createClient();
-    const missing = media.filter((item) => !urls[item.id]);
-    void (async () => {
-      const created: Record<string, string> = {};
-      // Avoid flooding Storage with a single request per item for large archives.
-      for (let offset = 0; offset < missing.length; offset += 10) {
-        if (cancelled) return;
-        const batch = missing.slice(offset, offset + 10);
-        const entries = await Promise.all(batch.map(async (item) => {
-          const { data, error: signedUrlError } = await client.storage.from("tfy-chat-media").createSignedUrl(item.attachment.path, 60 * 10);
-          return !signedUrlError && data?.signedUrl ? [item.id, data.signedUrl] as const : null;
-        }));
-        for (const entry of entries) {
-          if (entry) created[entry[0]] = entry[1];
-        }
-      }
-      if (!cancelled && Object.keys(created).length) {
-        setUrls((current) => ({ ...current, ...created }));
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [open, media]);
+
 
   const loadMore = () => {
     if (isPending || !hasMore) return;

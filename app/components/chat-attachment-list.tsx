@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useSignedChatUrls } from "@/app/components/use-signed-chat-urls";
 
 export type ChatAttachment = {
   path: string;
@@ -11,30 +10,10 @@ export type ChatAttachment = {
 };
 
 export default function ChatAttachmentList({ attachments }: { attachments?: ChatAttachment[] | null }) {
-  const [urls, setUrls] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let cancelled = false;
-    const valid = (attachments ?? []).filter((item) =>
-      item && typeof item.path === "string" && item.path.startsWith("community/") || item && typeof item.path === "string" && item.path.startsWith("direct/")
-    );
-    if (!valid.length) { setUrls({}); return; }
-    const client = createClient();
-    void (async () => {
-      const entries: (readonly [string, string] | null)[] = [];
-      // Limit concurrent Storage requests so chats with several attachments stay responsive.
-      for (let offset = 0; offset < valid.length; offset += 10) {
-        if (cancelled) return;
-        const batch = valid.slice(offset, offset + 10);
-        const results = await Promise.all(batch.map(async (item) => {
-          const { data, error } = await client.storage.from("tfy-chat-media").createSignedUrl(item.path, 60 * 10);
-          return !error && data?.signedUrl ? [item.path, data.signedUrl] as const : null;
-        }));
-        entries.push(...results);
-      }
-      if (!cancelled) setUrls(Object.fromEntries(entries.filter((entry): entry is readonly [string, string] => Boolean(entry))));
-    })();
-    return () => { cancelled = true; };
-  }, [attachments]);
+  const urls = useSignedChatUrls((attachments ?? []).map((item) => ({
+    key: item.path,
+    path: item.path,
+  })));
 
   if (!attachments?.length) return null;
   return (
