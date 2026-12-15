@@ -26,7 +26,7 @@ function readableDate(value: string) {
 export default function CommunityMediaGallery({ slug }: { slug: string }) {
   const [open, setOpen] = useState(false);
   const [media, setMedia] = useState<MediaItem[]>([]);
-  const urls = useSignedChatUrls(media.map((item) => ({ key: item.id, path: item.attachment.path })));
+  const urls = useSignedChatUrls(open ? media.map((item) => ({ key: item.id, path: item.attachment.path })) : []);
   const [kind, setKind] = useState<MediaKind>("all");
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
