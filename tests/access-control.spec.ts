@@ -46,9 +46,10 @@ test.describe("TFY member/admin/banner community boundaries", () => {
   for (const [role, account] of Object.entries(roles)) {
     test(`${role} can enter only its assigned communities`, async ({ page }) => {
       await signIn(page, account);
+      const allowedCommunities = new Set<string>(account.allowed);
       for (const slug of ["community-one", "community-two", "community-three"] as const) {
         await page.goto(`/community/${slug}`);
-        if ((account.allowed as readonly string[]).includes(slug)) {
+        if (allowedCommunities.has(slug)) {
           await expect(page.locator(`main.${communityPaths[slug]}`)).toBeVisible();
         } else {
           await expect(page).toHaveURL(/\/member(?:\?|$)/);
